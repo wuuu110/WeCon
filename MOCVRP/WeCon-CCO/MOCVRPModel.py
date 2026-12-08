@@ -260,7 +260,7 @@ class EncoderLayer(nn.Module):
         nodes2b_ff = self.ffn_nodes2(nodes2b)
         nodes2c = self.addnorm_n4(nodes2b, nodes2b_ff)             # (B,N,D)
         
-        # ===== GRF  =====
+   
         pref_exp = pref2.expand(-1, nodes2c.size(1), -1)           
         
         g = self.gate(torch.cat([nodes2c, pref_exp], dim=-1))      # (B,N,D)
