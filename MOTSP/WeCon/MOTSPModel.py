@@ -189,12 +189,10 @@ class EncoderLayer(nn.Module):
         self.combine2 = nn.Linear(H * Dh, D)
 
 
-        self.Wq_np = nn.Linear(D, H * Dh, bias=False)
-        self.Wk_np = nn.Linear(D, H * Dh, bias=False)
         self.Wv_np = nn.Linear(D, H * Dh, bias=False)
         self.combine3 = nn.Linear(H * Dh, D)
 
-        # ===== grf=====
+        
         self.gate = nn.Sequential(
             nn.Linear(2 * D, D),
             nn.GELU(),
@@ -251,16 +249,13 @@ class EncoderLayer(nn.Module):
         pref2 = self.addnorm_p2(pref1, pref_ff)              # (B,1,D)
 
         
-        q_np = reshape_by_heads(self.Wq_np(nodes2),   head_num=H)  # (B,H,N,Dh)
-        k_np = reshape_by_heads(self.Wk_np(pref2),  head_num=H)  # (B,H,T,Dh)
-        v_np = reshape_by_heads(self.Wv_np(pref2),  head_num=H)
-        nodes_pref = multi_head_attention(q_np, k_np, v_np)        # (B,N,H*Dh)
-        nodes_pref = self.combine3(nodes_pref)                     # (B,N,D)
+        nodes_pref = self.combine3(self.Wv_np(pref2))  # (B, 1, D)
+        nodes_pref = nodes_pref.expand(-1, nodes2.size(1), -1)  # (B, N, D)
         nodes2b = self.addnorm_n3(nodes2, nodes_pref)
         nodes2b_ff = self.ffn_nodes2(nodes2b)
         nodes2c = self.addnorm_n4(nodes2b, nodes2b_ff)             # (B,N,D)
         
-        # ===== grf=====
+         
         pref_exp = pref2.expand(-1, nodes2c.size(1), -1)           
         
         g = self.gate(torch.cat([nodes2c, pref_exp], dim=-1))      # (B,N,D)
